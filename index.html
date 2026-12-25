@@ -20,36 +20,92 @@
       touch-action: none;
       cursor: crosshair;
     }
+    .jar-panel {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      width: min(320px, calc(100vw - 32px));
+      max-height: 38vh;
+      background: rgba(26, 20, 35, 0.92);
+      border: 2px solid #6d5b45;
+      border-radius: 12px;
+      color: #e8dcbf;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 13px;
+      overflow: hidden;
+      padding: 10px 12px;
+      pointer-events: none;
+      z-index: 5;
+    }
+    .jar-panel h2 {
+      margin: 0 0 8px;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      color: #d4b778;
+    }
+    .jar-panel ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      max-height: calc(100% - 28px);
+      overflow-y: auto;
+      pointer-events: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #6d5b45 transparent;
+    }
+    .jar-panel li {
+      margin-bottom: 6px;
+      padding-left: 14px;
+      position: relative;
+      line-height: 1.3;
+    }
+    .jar-panel li::before {
+      content: '✦';
+      position: absolute;
+      left: 0;
+      color: #9c7e52;
+      font-size: 10px;
+      top: 2px;
+    }
   </style>
 </head>
 <body>
   <canvas id='tower'></canvas>
+  <div id='jar-panel' class='jar-panel' aria-live='polite'>
+    <h2>Joint Jar</h2>
+    <ul id='jar-entries'></ul>
+  </div>
   <script type='module'>
     import { createGerald, updateGerald, nudgeGerald } from './src/wobble.js';
-    import { playCorrectRing, playWobbleBonk, playSunriseChime, unlockAudio } from './src/audio.js';
+    import { getJarEntries, logWrongBellClonk, logRopeBump, logSunriseRestart } from './src/jar.js';
     import { createBellState, ringBell, RING_RESULT } from './src/bells.js';
-
-    const ROPE_RING_DISTANCE = 46;
-
-    function playRingSound(result, finished = false) {
-      if (result === RING_RESULT.CORRECT) {
-        playCorrectRing();
-        if (finished) playSunriseChime();
-      } else if (result === RING_RESULT.CLONK) {
-        playWobbleBonk();
-      } else if (result === RING_RESULT.FINISHED) {
-        playSunriseChime();
-      }
-    }
+    import { playCorrectRing, playWobbleBonk, playSunriseChime, unlockAudio } from './src/audio.js';
 
     const canvas = document.getElementById('tower');
     const ctx = canvas.getContext('2d');
+    const jarList = document.getElementById('jar-entries');
+
+    function renderJarEntries() {
+      jarList.innerHTML = '';
+      for (const message of getJarEntries()) {
+        const li = document.createElement('li');
+        li.textContent = message;
+        jarList.appendChild(li);
+      }
+    }
+
+    renderJarEntries();
 
     let width = window.innerWidth;
     let height = window.innerHeight;
     let dpr = Math.max(1, window.devicePixelRatio || 1);
     let gerald;
+    let ropeXs = [0, 0, 0];
+    let nearRope = [false, false, false];
     let bellState;
+    let sunrisePlayed = false;
+    let lastRopeIndex = -1;
 
     function resize() {
       width = window.innerWidth;
@@ -65,7 +121,6 @@
       if (!gerald) {
         gerald = createGerald(width, height);
         gerald.floorY = floorY;
-        bellState = createBellState();
       } else {
         gerald.left = 28;
         gerald.right = width - 28;
@@ -73,36 +128,14 @@
         if (gerald.x < gerald.left) gerald.x = gerald.left;
         if (gerald.x > gerald.right) gerald.x = gerald.right;
       }
+      ropeXs = [width * 0.28, width * 0.5, width * 0.72];
+      nearRope = [false, false, false];
+      if (!bellState) bellState = createBellState();
+      lastRopeIndex = nearestRopeIndex();
     }
 
     window.addEventListener('resize', resize);
     resize();
-
-    function getRopeXs() {
-      return [width * 0.28, width * 0.5, width * 0.72];
-    }
-
-    function getNearestRopeIndex() {
-      const ropeXs = getRopeXs();
-      let bestIndex = -1;
-      let bestDistance = Infinity;
-      ropeXs.forEach((x, i) => {
-        const distance = Math.abs(gerald.x - x);
-        if (distance < bestDistance) {
-          bestDistance = distance;
-          bestIndex = i;
-        }
-      });
-      return bestDistance <= ROPE_RING_DISTANCE ? bestIndex : -1;
-    }
-
-    function tryRingNearbyRope() {
-      const ropeIndex = getNearestRopeIndex();
-      if (ropeIndex === -1) return;
-      const { state, result, finished } = ringBell(bellState, ropeIndex);
-      bellState = state;
-      playRingSound(result, finished);
-    }
 
     function pointerPos(e) {
       const rect = canvas.getBoundingClientRect();
@@ -114,29 +147,73 @@
       };
     }
 
+    function nearestRopeIndex() {
+      let best = -1;
+      let bestDistance = Infinity;
+      for (let i = 0; i < ropeXs.length; i++) {
+        const distance = Math.abs(gerald.x - ropeXs[i]);
+        if (distance < 48 && distance < bestDistance) {
+          best = i;
+          bestDistance = distance;
+        }
+      }
+      return best;
+    }
+
+    function tryRingClosestRope() {
+      if (bellState.finished) return;
+      const ropeIndex = nearestRopeIndex();
+      if (ropeIndex === -1) {
+        lastRopeIndex = -1;
+        return;
+      }
+      if (ropeIndex === lastRopeIndex) return;
+      lastRopeIndex = ropeIndex;
+
+      const { state: next, result, finished } = ringBell(bellState, ropeIndex);
+      bellState = next;
+
+      if (result === RING_RESULT.CLONK) {
+        playWobbleBonk();
+        logWrongBellClonk(ropeIndex);
+        renderJarEntries();
+      } else if (result === RING_RESULT.CORRECT) {
+        playCorrectRing();
+        if (finished && !sunrisePlayed) {
+          sunrisePlayed = true;
+          setTimeout(playSunriseChime, 350);
+          logSunriseRestart();
+          renderJarEntries();
+          bellState = createBellState();
+          sunrisePlayed = false;
+        }
+      } else if (result === RING_RESULT.FINISHED) {
+        if (!sunrisePlayed) {
+          sunrisePlayed = true;
+          setTimeout(playSunriseChime, 350);
+        }
+      }
+    }
+
     function nudgeFromPointer(e) {
       e.preventDefault();
       unlockAudio();
       const pos = pointerPos(e);
       const direction = Math.sign(pos.x - gerald.x) || 1;
       nudgeGerald(gerald, direction, 1);
-      tryRingNearbyRope();
     }
 
     canvas.addEventListener('pointerdown', nudgeFromPointer, { passive: false });
 
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter') {
         e.preventDefault();
       }
+      unlockAudio();
       if (e.key === 'ArrowLeft') {
-        unlockAudio();
         nudgeGerald(gerald, -1, 1);
-        tryRingNearbyRope();
       } else if (e.key === 'ArrowRight') {
-        unlockAudio();
         nudgeGerald(gerald, 1, 1);
-        tryRingNearbyRope();
       }
     });
 
@@ -195,7 +272,6 @@
     function drawRopes() {
       const vScale = Math.min(1, height / 600);
       const floorY = height - 60 * vScale;
-      const ropeXs = getRopeXs();
       const bellTopY = floorY - 230 * vScale;
       ctx.lineWidth = 4;
       ctx.strokeStyle = '#5b4e3a';
@@ -283,6 +359,19 @@
       ctx.restore();
     }
 
+    function detectRopeBumps() {
+      for (let i = 0; i < ropeXs.length; i++) {
+        const threshold = 26;
+        const near = Math.abs(gerald.x - ropeXs[i]) < threshold;
+        const moving = Math.abs(gerald.vx) > 10;
+        if (near && !nearRope[i] && moving) {
+          logRopeBump(i);
+          renderJarEntries();
+        }
+        nearRope[i] = near;
+      }
+    }
+
     function draw() {
       drawTower();
       drawRopes();
@@ -294,6 +383,8 @@
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       updateGerald(gerald, dt);
+      tryRingClosestRope();
+      detectRopeBumps();
       draw();
       requestAnimationFrame(frame);
     }
