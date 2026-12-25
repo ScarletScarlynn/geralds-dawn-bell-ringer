@@ -1,10 +1,20 @@
-const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+const AudioContextClass = typeof window !== 'undefined' ? (window.AudioContext || window.webkitAudioContext) : null;
 
 let audioContext = null;
+let audioUnavailable = false;
 
 function ensureAudioContext() {
+  if (audioUnavailable || !AudioContextClass) {
+    audioUnavailable = true;
+    return null;
+  }
   if (!audioContext) {
-    audioContext = new AudioContextClass();
+    try {
+      audioContext = new AudioContextClass();
+    } catch {
+      audioUnavailable = true;
+      return null;
+    }
   }
   if (audioContext.state === 'suspended') {
     audioContext.resume().catch(() => {});
@@ -18,6 +28,7 @@ export function unlockAudio() {
 
 function playTone(frequency, startTime, duration, type = 'sine', volume = 0.2) {
   const ctx = ensureAudioContext();
+  if (!ctx) return;
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
 
@@ -36,6 +47,7 @@ function playTone(frequency, startTime, duration, type = 'sine', volume = 0.2) {
 
 export function playCorrectRing() {
   const ctx = ensureAudioContext();
+  if (!ctx) return;
   const now = ctx.currentTime;
   playTone(880, now, 0.22, 'triangle', 0.18);
   playTone(1318.51, now + 0.04, 0.26, 'sine', 0.1);
@@ -43,6 +55,7 @@ export function playCorrectRing() {
 
 export function playWobbleBonk() {
   const ctx = ensureAudioContext();
+  if (!ctx) return;
   const now = ctx.currentTime;
   playTone(174.61, now, 0.18, 'triangle', 0.24);
   playTone(130.81, now + 0.03, 0.2, 'sine', 0.16);
@@ -50,6 +63,7 @@ export function playWobbleBonk() {
 
 export function playSunriseChime() {
   const ctx = ensureAudioContext();
+  if (!ctx) return;
   const now = ctx.currentTime;
   const notes = [
     { freq: 523.25, delay: 0, dur: 0.55 },

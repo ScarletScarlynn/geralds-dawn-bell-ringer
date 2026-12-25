@@ -27,7 +27,9 @@
   <script type='module'>
     import { createGerald, updateGerald, nudgeGerald } from './src/wobble.js';
     import { playCorrectRing, playWobbleBonk, playSunriseChime, unlockAudio } from './src/audio.js';
-    import { RING_RESULT } from './src/bells.js';
+    import { createBellState, ringBell, RING_RESULT } from './src/bells.js';
+
+    const ROPE_RING_DISTANCE = 46;
 
     function playRingSound(result, finished = false) {
       if (result === RING_RESULT.CORRECT) {
@@ -47,6 +49,7 @@
     let height = window.innerHeight;
     let dpr = Math.max(1, window.devicePixelRatio || 1);
     let gerald;
+    let bellState;
 
     function resize() {
       width = window.innerWidth;
@@ -57,12 +60,16 @@
       canvas.style.width = width + 'px';
       canvas.style.height = height + 'px';
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const vScale = Math.min(1, height / 600);
+      const floorY = height - 60 * vScale;
       if (!gerald) {
         gerald = createGerald(width, height);
+        gerald.floorY = floorY;
+        bellState = createBellState();
       } else {
         gerald.left = 28;
         gerald.right = width - 28;
-        gerald.floorY = height - 60;
+        gerald.floorY = floorY;
         if (gerald.x < gerald.left) gerald.x = gerald.left;
         if (gerald.x > gerald.right) gerald.x = gerald.right;
       }
@@ -70,6 +77,32 @@
 
     window.addEventListener('resize', resize);
     resize();
+
+    function getRopeXs() {
+      return [width * 0.28, width * 0.5, width * 0.72];
+    }
+
+    function getNearestRopeIndex() {
+      const ropeXs = getRopeXs();
+      let bestIndex = -1;
+      let bestDistance = Infinity;
+      ropeXs.forEach((x, i) => {
+        const distance = Math.abs(gerald.x - x);
+        if (distance < bestDistance) {
+          bestDistance = distance;
+          bestIndex = i;
+        }
+      });
+      return bestDistance <= ROPE_RING_DISTANCE ? bestIndex : -1;
+    }
+
+    function tryRingNearbyRope() {
+      const ropeIndex = getNearestRopeIndex();
+      if (ropeIndex === -1) return;
+      const { state, result, finished } = ringBell(bellState, ropeIndex);
+      bellState = state;
+      playRingSound(result, finished);
+    }
 
     function pointerPos(e) {
       const rect = canvas.getBoundingClientRect();
@@ -87,9 +120,10 @@
       const pos = pointerPos(e);
       const direction = Math.sign(pos.x - gerald.x) || 1;
       nudgeGerald(gerald, direction, 1);
+      tryRingNearbyRope();
     }
 
-    canvas.addEventListener('pointerdown', nudgeFromPointer);
+    canvas.addEventListener('pointerdown', nudgeFromPointer, { passive: false });
 
     window.addEventListener('keydown', (e) => {
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
@@ -98,21 +132,23 @@
       if (e.key === 'ArrowLeft') {
         unlockAudio();
         nudgeGerald(gerald, -1, 1);
+        tryRingNearbyRope();
       } else if (e.key === 'ArrowRight') {
         unlockAudio();
         nudgeGerald(gerald, 1, 1);
+        tryRingNearbyRope();
       }
     });
 
     function drawTower() {
+      const vScale = Math.min(1, height / 600);
+      const floorY = height - 60 * vScale;
       const sky = ctx.createLinearGradient(0, 0, 0, height);
       sky.addColorStop(0, '#11172e');
       sky.addColorStop(0.55, '#1d1830');
       sky.addColorStop(1, '#231a2b');
       ctx.fillStyle = sky;
       ctx.fillRect(0, 0, width, height);
-
-      const floorY = height - 60;
 
       ctx.fillStyle = '#30283a';
       ctx.fillRect(0, floorY, width, height - floorY);
@@ -123,56 +159,63 @@
       ctx.lineTo(width, floorY);
       ctx.stroke();
 
+      const pillarTop = 40 * vScale;
       ctx.fillStyle = '#252137';
-      ctx.fillRect(20, 40, 18, floorY - 40);
-      ctx.fillRect(width - 38, 40, 18, floorY - 40);
+      ctx.fillRect(20, pillarTop, 18, floorY - pillarTop);
+      ctx.fillRect(width - 38, pillarTop, 18, floorY - pillarTop);
 
       ctx.fillStyle = '#0c1020';
       ctx.strokeStyle = '#3d3350';
       ctx.lineWidth = 6;
       ctx.beginPath();
       const archX = width / 2;
-      const archY = floorY - 190;
-      ctx.moveTo(archX - 70, floorY);
-      ctx.lineTo(archX - 70, archY);
-      ctx.arc(archX, archY, 70, Math.PI, 0);
-      ctx.lineTo(archX + 70, floorY);
+      const archY = floorY - 190 * vScale;
+      const archRadius = 70 * vScale;
+      ctx.moveTo(archX - archRadius, floorY);
+      ctx.lineTo(archX - archRadius, archY);
+      ctx.arc(archX, archY, archRadius, Math.PI, 0);
+      ctx.lineTo(archX + archRadius, floorY);
       ctx.stroke();
       ctx.fill();
 
+      const moonX = width * 0.78;
+      const moonY = 70 * vScale;
+      const moonOuter = 38 * vScale;
+      const moonInner = 22 * vScale;
       ctx.fillStyle = 'rgba(230, 220, 190, 0.18)';
       ctx.beginPath();
-      ctx.arc(width * 0.78, 70, 38, 0, Math.PI * 2);
+      ctx.arc(moonX, moonY, moonOuter, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#e8dfc0';
       ctx.beginPath();
-      ctx.arc(width * 0.78, 70, 22, 0, Math.PI * 2);
+      ctx.arc(moonX, moonY, moonInner, 0, Math.PI * 2);
       ctx.fill();
     }
 
     function drawRopes() {
-      const floorY = height - 60;
-      const ropeXs = [width * 0.28, width * 0.5, width * 0.72];
-      const bellTopY = floorY - 230;
+      const vScale = Math.min(1, height / 600);
+      const floorY = height - 60 * vScale;
+      const ropeXs = getRopeXs();
+      const bellTopY = floorY - 230 * vScale;
       ctx.lineWidth = 4;
       ctx.strokeStyle = '#5b4e3a';
       ropeXs.forEach((x) => {
         ctx.beginPath();
-        ctx.moveTo(x, bellTopY + 18);
-        ctx.lineTo(x, floorY - 10);
+        ctx.moveTo(x, bellTopY + 18 * vScale);
+        ctx.lineTo(x, floorY - 10 * vScale);
         ctx.stroke();
 
         ctx.fillStyle = '#8d7447';
         ctx.beginPath();
-        ctx.ellipse(x, bellTopY, 30, 22, 0, Math.PI, 0);
+        ctx.ellipse(x, bellTopY, 30 * vScale, 22 * vScale, 0, Math.PI, 0);
         ctx.fill();
         ctx.fillStyle = '#6d5733';
         ctx.beginPath();
-        ctx.ellipse(x, bellTopY - 14, 18, 12, 0, Math.PI, 0);
+        ctx.ellipse(x, bellTopY - 14 * vScale, 18 * vScale, 12 * vScale, 0, Math.PI, 0);
         ctx.fill();
         ctx.fillStyle = '#c8a85e';
         ctx.beginPath();
-        ctx.arc(x, bellTopY + 10, 5, 0, Math.PI * 2);
+        ctx.arc(x, bellTopY + 10 * vScale, 5 * vScale, 0, Math.PI * 2);
         ctx.fill();
       });
     }
