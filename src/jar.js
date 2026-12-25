@@ -1,63 +1,76 @@
-const JAR_MAX_ENTRIES = 12;
-const JAR_STORAGE_PREFIX = '__gerald_joint_jar_v1__';
+let inMemory = [];
+
+const STORE_PREFIX = '__gerald_joint_jar_v1__';
+
+function getWindowStore() {
+  if (typeof window !== 'undefined') return window;
+  if (typeof globalThis !== 'undefined' && globalThis.window) return globalThis.window;
+  return null;
+}
+
+function parseStoreName(name) {
+  if (typeof name !== 'string') return [];
+  if (name.startsWith(STORE_PREFIX)) {
+    const json = name.slice(STORE_PREFIX.length);
+    if (json.trim() === '') return [];
+    try {
+      const parsed = JSON.parse(json);
+      if (Array.isArray(parsed)) return parsed;
+      return [String(parsed)];
+    } catch {
+      return [];
+    }
+  }
+  if (name.trim() === '') return [];
+  return [name];
+}
+
+function serializeStore(entries) {
+  return STORE_PREFIX + JSON.stringify(entries);
+}
 
 function loadEntries() {
-  if (typeof window === 'undefined') return [];
-  try {
-    const raw = window.name || '';
-    if (!raw.startsWith(JAR_STORAGE_PREFIX)) return [];
-    const json = raw.slice(JAR_STORAGE_PREFIX.length);
-    const parsed = JSON.parse(json);
-    if (Array.isArray(parsed) && parsed.every(item => typeof item === 'string')) {
-      return parsed.slice(0, JAR_MAX_ENTRIES);
-    }
-  } catch (e) {
-    // ignore and start fresh
+  const store = getWindowStore();
+  if (store && store.name !== undefined && store.name !== null) {
+    if (Array.isArray(store.name)) return [...store.name];
+    if (typeof store.name === 'string') return parseStoreName(store.name);
   }
-  return [];
+  return inMemory;
 }
 
-function saveEntries() {
-  if (typeof window === 'undefined') return;
-  try {
-    window.name = JAR_STORAGE_PREFIX + JSON.stringify(entries.slice(0, JAR_MAX_ENTRIES));
-  } catch (e) {
-    // ignore
+function persistEntries(entries) {
+  const store = getWindowStore();
+  if (store) {
+    store.name = serializeStore(entries);
+  } else {
+    inMemory = entries;
   }
 }
-
-const entries = loadEntries();
 
 export function getJarEntries() {
-  return [...entries];
+  return loadEntries();
 }
 
 export function addJarEntry(message) {
+  const entries = loadEntries();
   entries.unshift(message);
-  if (entries.length > JAR_MAX_ENTRIES) {
-    entries.length = JAR_MAX_ENTRIES;
-  }
-  saveEntries();
+  persistEntries(entries);
+  return entries;
 }
 
-function bellName(bellIndex) {
-  const names = ['the left bell', 'the middle bell', 'the right bell'];
-  return names[bellIndex] || 'a bell';
-}
-
-function ropeName(bellIndex) {
-  const names = ['left rope', 'middle rope', 'right rope'];
-  return names[bellIndex] || 'a rope';
-}
+const bellNames = ['left bell', 'middle bell', 'right bell'];
+const ropeNames = ['left rope', 'middle rope', 'right rope'];
 
 export function logWrongBellClonk(bellIndex) {
-  addJarEntry(`Wrong bell — ${bellName(bellIndex)} gives a sleepy clonk. Gerald wobbles apologetically.`);
+  const name = bellNames[bellIndex] || `bell ${bellIndex + 1}`;
+  addJarEntry(`${name} sleepy clonk — Gerald wobbles.`);
 }
 
 export function logRopeBump(bellIndex) {
-  addJarEntry(`Rope bump — Gerald's shoulder brushes the ${ropeName(bellIndex)}. The bells sway gently.`);
+  const name = ropeNames[bellIndex] || `rope ${bellIndex + 1}`;
+  addJarEntry(`${name} sway gently — wobble wobble.`);
 }
 
 export function logSunriseRestart() {
-  addJarEntry('Sunrise restart — the museum wakes, and Gerald takes a fresh breath for the bells.');
+  addJarEntry('Sunrise restart — fresh breath for the bells.');
 }

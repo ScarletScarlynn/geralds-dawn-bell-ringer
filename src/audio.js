@@ -1,78 +1,46 @@
-const AudioContextClass = typeof window !== 'undefined' ? (window.AudioContext || window.webkitAudioContext) : null;
-
 let audioContext = null;
-let audioUnavailable = false;
 
-function ensureAudioContext() {
-  if (audioUnavailable || !AudioContextClass) {
-    audioUnavailable = true;
-    return null;
-  }
+function getAudioContext() {
   if (!audioContext) {
-    try {
-      audioContext = new AudioContextClass();
-    } catch {
-      audioUnavailable = true;
-      return null;
-    }
-  }
-  if (audioContext.state === 'suspended') {
-    audioContext.resume().catch(() => {});
+    audioContext = new (window.AudioContext || window.webkitAudioContext)();
   }
   return audioContext;
 }
 
 export function unlockAudio() {
-  ensureAudioContext();
+  const ctx = getAudioContext();
+  if (ctx.state === 'suspended') {
+    ctx.resume();
+  }
 }
 
-function playTone(frequency, startTime, duration, type = 'sine', volume = 0.2) {
-  const ctx = ensureAudioContext();
-  if (!ctx) return;
-  const osc = ctx.createOscillator();
+function tone(frequency, duration, type = 'sine', volume = 0.2, delay = 0) {
+  const ctx = getAudioContext();
+  const startTime = ctx.currentTime + delay;
+  const oscillator = ctx.createOscillator();
   const gain = ctx.createGain();
-
-  osc.type = type;
-  osc.frequency.setValueAtTime(frequency, startTime);
-
-  gain.gain.setValueAtTime(0.0001, startTime);
-  gain.gain.exponentialRampToValueAtTime(volume, startTime + 0.012);
-  gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
-
-  osc.connect(gain);
+  oscillator.type = type;
+  oscillator.frequency.value = frequency;
+  gain.gain.setValueAtTime(0, startTime);
+  gain.gain.linearRampToValueAtTime(volume, startTime + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+  oscillator.connect(gain);
   gain.connect(ctx.destination);
-  osc.start(startTime);
-  osc.stop(startTime + duration);
+  oscillator.start(startTime);
+  oscillator.stop(startTime + duration + 0.05);
 }
 
 export function playCorrectRing() {
-  const ctx = ensureAudioContext();
-  if (!ctx) return;
-  const now = ctx.currentTime;
-  playTone(880, now, 0.22, 'triangle', 0.18);
-  playTone(1318.51, now + 0.04, 0.26, 'sine', 0.1);
+  tone(880, 0.18, 'sine', 0.2);
+  tone(1320, 0.12, 'sine', 0.15, 0.08);
 }
 
 export function playWobbleBonk() {
-  const ctx = ensureAudioContext();
-  if (!ctx) return;
-  const now = ctx.currentTime;
-  playTone(174.61, now, 0.18, 'triangle', 0.24);
-  playTone(130.81, now + 0.03, 0.2, 'sine', 0.16);
+  tone(220, 0.22, 'triangle', 0.3);
+  tone(160, 0.2, 'sine', 0.25, 0.05);
 }
 
 export function playSunriseChime() {
-  const ctx = ensureAudioContext();
-  if (!ctx) return;
-  const now = ctx.currentTime;
-  const notes = [
-    { freq: 523.25, delay: 0, dur: 0.55 },
-    { freq: 659.25, delay: 0.18, dur: 0.55 },
-    { freq: 783.99, delay: 0.36, dur: 0.8 },
-  ];
-
-  notes.forEach((n) => {
-    playTone(n.freq, now + n.delay, n.dur, 'sine', 0.2);
-    playTone(n.freq * 2, now + n.delay, n.dur * 0.5, 'sine', 0.05);
-  });
+  const notes = [523.25, 659.25, 783.99];
+  notes.forEach((freq, i) => tone(freq, 0.5, 'sine', 0.25, i * 0.25));
 }

@@ -1,72 +1,57 @@
-export const BELL_COUNT = 3;
-export const DEFAULT_ORDER = [0, 1, 2];
-
-export const RING_RESULT = Object.freeze({
+export const RING_RESULT = {
   CORRECT: 'correct',
   CLONK: 'clonk',
-  FINISHED: 'finished',
-});
+};
 
-export function createBellState(order = DEFAULT_ORDER) {
-  if (!Array.isArray(order) || order.length === 0) {
-    throw new Error('bell order must be a non-empty array');
-  }
+export function createBellState(sequence = [0, 2, 1, 0, 2]) {
   return {
-    order: [...order],
-    step: 0,
-    finished: false,
-    clonks: 0,
-    bumps: 0,
-    rings: 0,
+    sequence,
+    current: 0,
+    rung: [],
+    wrongClonks: 0,
+    ropeBumps: 0,
+    sunriseRestarts: 0,
+    done: false,
   };
 }
 
-export function getNextBell(state) {
-  if (!state || state.finished) return null;
-  return state.order[state.step] ?? null;
+export function nextBell(state) {
+  if (state.done) return null;
+  return state.sequence[state.current];
 }
 
-export function isCorrectRing(state, bell) {
-  return !state.finished && bell === getNextBell(state);
-}
-
-export function ringBell(state, bell) {
-  if (state.finished) {
-    return {
-      state,
-      result: RING_RESULT.FINISHED,
-      finished: true,
-    };
+export function ringBell(state, bellId) {
+  if (state.done) {
+    return { state, result: null, finished: false };
   }
-  const expected = state.order[state.step];
-  if (bell === expected) {
-    const step = state.step + 1;
-    const finished = step >= state.order.length;
+  const expected = state.sequence[state.current];
+  if (bellId === expected) {
+    const rung = [...state.rung, bellId];
+    const current = state.current + 1;
+    const done = current >= state.sequence.length;
     return {
-      state: {
-        ...state,
-        step,
-        finished,
-        rings: state.rings + 1,
-      },
+      state: { ...state, rung, current, done },
       result: RING_RESULT.CORRECT,
-      finished,
+      finished: done,
     };
   }
   return {
-    state: {
-      ...state,
-      clonks: state.clonks + 1,
-    },
+    state: { ...state, wrongClonks: state.wrongClonks + 1 },
     result: RING_RESULT.CLONK,
     finished: false,
   };
 }
 
-export function recordRopeBump(state, bell = null) {
+export function recordRopeBump(state) {
+  return { ...state, ropeBumps: state.ropeBumps + 1 };
+}
+
+export function restartSunrise(state) {
   return {
     ...state,
-    bumps: state.bumps + 1,
-    lastBumpBell: bell,
+    current: 0,
+    rung: [],
+    done: false,
+    sunriseRestarts: state.sunriseRestarts + 1,
   };
 }

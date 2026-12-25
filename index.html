@@ -79,7 +79,7 @@
   <script type='module'>
     import { createGerald, updateGerald, nudgeGerald } from './src/wobble.js';
     import { getJarEntries, logWrongBellClonk, logRopeBump, logSunriseRestart } from './src/jar.js';
-    import { createBellState, ringBell, RING_RESULT } from './src/bells.js';
+    import { createBellState, ringBell, nextBell, RING_RESULT } from './src/bells.js';
     import { playCorrectRing, playWobbleBonk, playSunriseChime, unlockAudio } from './src/audio.js';
 
     const canvas = document.getElementById('tower');
@@ -104,6 +104,7 @@
     let ropeXs = [0, 0, 0];
     let nearRope = [false, false, false];
     let bellState;
+    let pulseTime = 0;
     let sunrisePlayed = false;
     let lastRopeIndex = -1;
 
@@ -161,7 +162,7 @@
     }
 
     function tryRingClosestRope() {
-      if (bellState.finished) return;
+      if (bellState.done) return;
       const ropeIndex = nearestRopeIndex();
       if (ropeIndex === -1) {
         lastRopeIndex = -1;
@@ -184,13 +185,10 @@
           setTimeout(playSunriseChime, 350);
           logSunriseRestart();
           renderJarEntries();
-          bellState = createBellState();
-          sunrisePlayed = false;
-        }
-      } else if (result === RING_RESULT.FINISHED) {
-        if (!sunrisePlayed) {
-          sunrisePlayed = true;
-          setTimeout(playSunriseChime, 350);
+          setTimeout(() => {
+            bellState = createBellState();
+            sunrisePlayed = false;
+          }, 3000);
         }
       }
     }
@@ -220,12 +218,35 @@
     function drawTower() {
       const vScale = Math.min(1, height / 600);
       const floorY = height - 60 * vScale;
-      const sky = ctx.createLinearGradient(0, 0, 0, height);
-      sky.addColorStop(0, '#11172e');
-      sky.addColorStop(0.55, '#1d1830');
-      sky.addColorStop(1, '#231a2b');
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, width, height);
+
+      if (bellState.done) {
+        const sky = ctx.createLinearGradient(0, 0, 0, height);
+        sky.addColorStop(0, '#f9b06a');
+        sky.addColorStop(0.4, '#e9784c');
+        sky.addColorStop(0.7, '#c94b5b');
+        sky.addColorStop(1, '#6d2b50');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, width, height);
+
+        const sunX = width * 0.62;
+        const sunY = height * 0.55;
+        const glow = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 120);
+        glow.addColorStop(0, 'rgba(255, 220, 150, 0.95)');
+        glow.addColorStop(1, 'rgba(255, 160, 80, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(sunX - 120, sunY - 120, 240, 240);
+        ctx.fillStyle = '#ffe8b0';
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, 45 * vScale, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        const sky = ctx.createLinearGradient(0, 0, 0, height);
+        sky.addColorStop(0, '#11172e');
+        sky.addColorStop(0.55, '#1d1830');
+        sky.addColorStop(1, '#231a2b');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, width, height);
+      }
 
       ctx.fillStyle = '#30283a';
       ctx.fillRect(0, floorY, width, height - floorY);
@@ -269,13 +290,61 @@
       ctx.fill();
     }
 
+    function drawHatchedGlow(x, y, vScale) {
+      const radius = 50 * vScale;
+      const glow = ctx.createRadialGradient(x, y, 10 * vScale, x, y, radius);
+      glow.addColorStop(0, 'rgba(255, 210, 120, 0.7)');
+      glow.addColorStop(1, 'rgba(255, 180, 80, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      const rx = 30 * vScale;
+      const ry = 22 * vScale;
+      ctx.fillStyle = 'rgba(255, 200, 100, 0.3)';
+      ctx.beginPath();
+      ctx.ellipse(x, y, rx, ry, 0, Math.PI, 0);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(255, 230, 150, 0.7)';
+      ctx.lineWidth = 2;
+      for (let i = -2; i <= 2; i++) {
+        const xOffset = i * 12 * vScale;
+        ctx.beginPath();
+        ctx.moveTo(x + xOffset - 20 * vScale, y - 14 * vScale);
+        ctx.lineTo(x + xOffset + 20 * vScale, y + 12 * vScale);
+        ctx.stroke();
+      }
+    }
+
+    function drawPulsingHint(x, y, vScale, pulseTime) {
+      const alpha = 0.5 + 0.4 * Math.sin(pulseTime * 4);
+      const radius = (38 + 6 * Math.sin(pulseTime * 3)) * vScale;
+      ctx.strokeStyle = `rgba(255, 230, 160, ${alpha})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      const gradient = ctx.createRadialGradient(x, y, 5 * vScale, x, y, radius);
+      gradient.addColorStop(0, `rgba(255, 240, 180, ${alpha * 0.5})`);
+      gradient.addColorStop(1, 'rgba(255, 200, 100, 0)');
+      ctx.fillStyle = gradient;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     function drawRopes() {
       const vScale = Math.min(1, height / 600);
       const floorY = height - 60 * vScale;
       const bellTopY = floorY - 230 * vScale;
+      const rung = bellState.rung;
+      const expectedBell = nextBell(bellState);
       ctx.lineWidth = 4;
       ctx.strokeStyle = '#5b4e3a';
-      ropeXs.forEach((x) => {
+      ropeXs.forEach((x, i) => {
         ctx.beginPath();
         ctx.moveTo(x, bellTopY + 18 * vScale);
         ctx.lineTo(x, floorY - 10 * vScale);
@@ -293,6 +362,14 @@
         ctx.beginPath();
         ctx.arc(x, bellTopY + 10 * vScale, 5 * vScale, 0, Math.PI * 2);
         ctx.fill();
+
+        if (rung.includes(i)) {
+          drawHatchedGlow(x, bellTopY, vScale);
+        }
+
+        if (!bellState.done && expectedBell === i) {
+          drawPulsingHint(x, bellTopY, vScale, pulseTime);
+        }
       });
     }
 
@@ -385,6 +462,7 @@
       updateGerald(gerald, dt);
       tryRingClosestRope();
       detectRopeBumps();
+      pulseTime += dt;
       draw();
       requestAnimationFrame(frame);
     }
