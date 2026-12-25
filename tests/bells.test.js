@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createBellState, nextBell, ringBell, recordRopeBump, restartSunrise } from '../src/bells.js';
+import { createBellState, nextBell, ringBell, recordRopeBump, restartSunrise, RING_RESULT } from '../src/bells.js';
 
 test('nextBell follows sequence and is null when done', () => {
   const state = createBellState([0, 2, 1]);
@@ -9,15 +9,16 @@ test('nextBell follows sequence and is null when done', () => {
   assert.equal(nextBell(next), 2);
   const done = ringBell(next, 2).state;
   assert.equal(nextBell(done), 1);
-  const finished = ringBell(done, 1).state;
-  assert.equal(finished.done, true);
-  assert.equal(nextBell(finished), null);
+  const finished = ringBell(done, 1);
+  assert.equal(finished.state.done, true);
+  assert.equal(nextBell(finished.state), null);
 });
 
 test('correct ring advances and rung log records bell', () => {
   const state = createBellState([0, 2, 1]);
   const result = ringBell(state, 0);
-  assert.equal(result.type, 'correct');
+  assert.equal(result.result, RING_RESULT.CORRECT);
+  assert.equal(result.finished, false);
   assert.deepEqual(result.state.rung, [0]);
   assert.equal(result.state.current, 1);
   assert.equal(result.state.done, false);
@@ -26,7 +27,8 @@ test('correct ring advances and rung log records bell', () => {
 test('wrong-bell clonk increments wrongClonks and keeps current', () => {
   const state = createBellState([0, 2, 1]);
   const result = ringBell(state, 1);
-  assert.equal(result.type, 'wrong');
+  assert.equal(result.result, RING_RESULT.CLONK);
+  assert.equal(result.finished, false);
   assert.equal(result.state.wrongClonks, 1);
   assert.equal(result.state.current, 0);
   assert.deepEqual(result.state.rung, []);

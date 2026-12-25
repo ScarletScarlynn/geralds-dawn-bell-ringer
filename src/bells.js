@@ -1,3 +1,8 @@
+export const RING_RESULT = {
+  CORRECT: 'correct',
+  CLONK: 'clonk',
+};
+
 export function createBellState(sequence = [0, 2, 1, 0, 2]) {
   return {
     sequence,
@@ -17,7 +22,7 @@ export function nextBell(state) {
 
 export function ringBell(state, bellId) {
   if (state.done) {
-    return { type: 'done', state };
+    return { state, result: null, finished: false };
   }
   const expected = state.sequence[state.current];
   if (bellId === expected) {
@@ -25,15 +30,15 @@ export function ringBell(state, bellId) {
     const current = state.current + 1;
     const done = current >= state.sequence.length;
     return {
-      type: 'correct',
-      bellId,
       state: { ...state, rung, current, done },
+      result: RING_RESULT.CORRECT,
+      finished: done,
     };
   }
   return {
-    type: 'wrong',
-    bellId,
     state: { ...state, wrongClonks: state.wrongClonks + 1 },
+    result: RING_RESULT.CLONK,
+    finished: false,
   };
 }
 
