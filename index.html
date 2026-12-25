@@ -26,6 +26,19 @@
   <canvas id='tower'></canvas>
   <script type='module'>
     import { createGerald, updateGerald, nudgeGerald } from './src/wobble.js';
+    import { playCorrectRing, playWobbleBonk, playSunriseChime, unlockAudio } from './src/audio.js';
+    import { RING_RESULT } from './src/bells.js';
+
+    function playRingSound(result, finished = false) {
+      if (result === RING_RESULT.CORRECT) {
+        playCorrectRing();
+        if (finished) playSunriseChime();
+      } else if (result === RING_RESULT.CLONK) {
+        playWobbleBonk();
+      } else if (result === RING_RESULT.FINISHED) {
+        playSunriseChime();
+      }
+    }
 
     const canvas = document.getElementById('tower');
     const ctx = canvas.getContext('2d');
@@ -70,6 +83,7 @@
 
     function nudgeFromPointer(e) {
       e.preventDefault();
+      unlockAudio();
       const pos = pointerPos(e);
       const direction = Math.sign(pos.x - gerald.x) || 1;
       nudgeGerald(gerald, direction, 1);
@@ -82,8 +96,10 @@
         e.preventDefault();
       }
       if (e.key === 'ArrowLeft') {
+        unlockAudio();
         nudgeGerald(gerald, -1, 1);
       } else if (e.key === 'ArrowRight') {
+        unlockAudio();
         nudgeGerald(gerald, 1, 1);
       }
     });
