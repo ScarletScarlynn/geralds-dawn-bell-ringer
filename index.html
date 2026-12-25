@@ -80,6 +80,7 @@
     import { createGerald, updateGerald, nudgeGerald } from './src/wobble.js';
     import { getJarEntries, logWrongBellClonk, logRopeBump, logSunriseRestart } from './src/jar.js';
     import { createBellState, ringBell, RING_RESULT } from './src/bells.js';
+    import { playCorrectRing, playWobbleBonk, playSunriseChime, unlockAudio } from './src/audio.js';
 
     const canvas = document.getElementById('tower');
     const ctx = canvas.getContext('2d');
@@ -103,6 +104,8 @@
     let ropeXs = [0, 0, 0];
     let nearRope = [false, false, false];
     let bellState;
+    let sunrisePlayed = false;
+    let lastRopeIndex = -1;
 
     function resize() {
       width = window.innerWidth;
@@ -128,6 +131,7 @@
       ropeXs = [width * 0.28, width * 0.5, width * 0.72];
       nearRope = [false, false, false];
       if (!bellState) bellState = createBellState();
+      lastRopeIndex = nearestRopeIndex();
     }
 
     window.addEventListener('resize', resize);
@@ -157,24 +161,43 @@
     }
 
     function tryRingClosestRope() {
+      if (bellState.finished) return;
       const ropeIndex = nearestRopeIndex();
-      if (ropeIndex === -1) return;
+      if (ropeIndex === -1) {
+        lastRopeIndex = -1;
+        return;
+      }
+      if (ropeIndex === lastRopeIndex) return;
+      lastRopeIndex = ropeIndex;
+
       const { state: next, result, finished } = ringBell(bellState, ropeIndex);
       bellState = next;
+
       if (result === RING_RESULT.CLONK) {
+        playWobbleBonk();
         logWrongBellClonk(ropeIndex);
         renderJarEntries();
-      }
-      if (finished) {
-        logSunriseRestart();
-        renderJarEntries();
-        bellState = createBellState();
+      } else if (result === RING_RESULT.CORRECT) {
+        playCorrectRing();
+        if (finished && !sunrisePlayed) {
+          sunrisePlayed = true;
+          setTimeout(playSunriseChime, 350);
+          logSunriseRestart();
+          renderJarEntries();
+          bellState = createBellState();
+          sunrisePlayed = false;
+        }
+      } else if (result === RING_RESULT.FINISHED) {
+        if (!sunrisePlayed) {
+          sunrisePlayed = true;
+          setTimeout(playSunriseChime, 350);
+        }
       }
     }
 
     function nudgeFromPointer(e) {
       e.preventDefault();
-      tryRingClosestRope();
+      unlockAudio();
       const pos = pointerPos(e);
       const direction = Math.sign(pos.x - gerald.x) || 1;
       nudgeGerald(gerald, direction, 1);
@@ -183,16 +206,14 @@
     canvas.addEventListener('pointerdown', nudgeFromPointer, { passive: false });
 
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter') {
         e.preventDefault();
       }
+      unlockAudio();
       if (e.key === 'ArrowLeft') {
         nudgeGerald(gerald, -1, 1);
       } else if (e.key === 'ArrowRight') {
         nudgeGerald(gerald, 1, 1);
-      } else if (e.key === ' ' || e.key === 'Enter') {
-        e.preventDefault();
-        tryRingClosestRope();
       }
     });
 
@@ -362,6 +383,7 @@
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       updateGerald(gerald, dt);
+      tryRingClosestRope();
       detectRopeBumps();
       draw();
       requestAnimationFrame(frame);
