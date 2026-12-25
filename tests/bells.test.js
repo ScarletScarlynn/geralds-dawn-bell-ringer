@@ -1,94 +1,54 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  BELL_COUNT,
-  DEFAULT_ORDER,
-  RING_RESULT,
-  createBellState,
-  getNextBell,
-  isCorrectRing,
-  ringBell,
-  recordRopeBump,
-} from '../src/bells.js';
+import { createBellState, nextBell, ringBell, recordRopeBump, restartSunrise } from '../src/bells.js';
 
-test('createBellState defaults to three bells in order and clean counts', () => {
-  const state = createBellState();
-  assert.equal(state.order.length, BELL_COUNT);
-  assert.deepEqual(state.order, DEFAULT_ORDER);
-  assert.equal(state.step, 0);
-  assert.equal(state.finished, false);
-  assert.equal(state.clonks, 0);
-  assert.equal(state.bumps, 0);
-  assert.equal(state.rings, 0);
+test('nextBell follows sequence and is null when done', () => {
+  const state = createBellState([0, 2, 1]);
+  assert.equal(nextBell(state), 0);
+  const next = ringBell(state, 0).state;
+  assert.equal(nextBell(next), 2);
+  const done = ringBell(next, 2).state;
+  assert.equal(nextBell(done), 1);
+  const finished = ringBell(done, 1).state;
+  assert.equal(finished.done, true);
+  assert.equal(nextBell(finished), null);
 });
 
-test('getNextBell returns the expected bell and null after finish', () => {
-  const state = createBellState();
-  assert.equal(getNextBell(state), DEFAULT_ORDER[0]);
-  state.step = DEFAULT_ORDER.length - 1;
-  assert.equal(getNextBell(state), DEFAULT_ORDER[DEFAULT_ORDER.length - 1]);
-  state.finished = true;
-  assert.equal(getNextBell(state), null);
+test('correct ring advances and rung log records bell', () => {
+  const state = createBellState([0, 2, 1]);
+  const result = ringBell(state, 0);
+  assert.equal(result.type, 'correct');
+  assert.deepEqual(result.state.rung, [0]);
+  assert.equal(result.state.current, 1);
+  assert.equal(result.state.done, false);
 });
 
-test('isCorrectRing compares against next bell', () => {
-  const state = createBellState();
-  assert.equal(isCorrectRing(state, DEFAULT_ORDER[0]), true);
-  assert.equal(isCorrectRing(state, (DEFAULT_ORDER[0] + 1) % BELL_COUNT), false);
-  state.finished = true;
-  assert.equal(isCorrectRing(state, DEFAULT_ORDER[0]), false);
+test('wrong-bell clonk increments wrongClonks and keeps current', () => {
+  const state = createBellState([0, 2, 1]);
+  const result = ringBell(state, 1);
+  assert.equal(result.type, 'wrong');
+  assert.equal(result.state.wrongClonks, 1);
+  assert.equal(result.state.current, 0);
+  assert.deepEqual(result.state.rung, []);
 });
 
-test('ringBell recognizes a correct ring and advances the sequence', () => {
-  const state = createBellState();
-  const { state: next, result, finished } = ringBell(state, DEFAULT_ORDER[0]);
-  assert.equal(result, RING_RESULT.CORRECT);
-  assert.equal(finished, false);
-  assert.equal(next.step, 1);
-  assert.equal(next.rings, 1);
-  assert.equal(next.clonks, 0);
-  assert.equal(getNextBell(next), DEFAULT_ORDER[1]);
+test('rope bump increments ropeBumps without changing progress', () => {
+  const state = createBellState([0, 2, 1]);
+  const bumped = recordRopeBump(state);
+  assert.equal(bumped.ropeBumps, 1);
+  assert.equal(bumped.current, 0);
+  assert.deepEqual(bumped.rung, []);
 });
 
-test('ringBell records a wrong-bell clonk without advancing', () => {
-  const state = createBellState();
-  const wrongBell = (DEFAULT_ORDER[0] + 1) % BELL_COUNT;
-  const { state: next, result, finished } = ringBell(state, wrongBell);
-  assert.equal(result, RING_RESULT.CLONK);
-  assert.equal(finished, false);
-  assert.equal(next.step, 0);
-  assert.equal(next.clonks, 1);
-  assert.equal(getNextBell(next), DEFAULT_ORDER[0]);
-});
-
-test('ringBell finishes after the last correct bell', () => {
-  const state = createBellState([0, 1]);
-  const first = ringBell(state, 0);
-  assert.equal(first.result, RING_RESULT.CORRECT);
-  assert.equal(first.finished, false);
-  const second = ringBell(first.state, 1);
-  assert.equal(second.result, RING_RESULT.CORRECT);
-  assert.equal(second.finished, true);
-  assert.equal(getNextBell(second.state), null);
-  const after = ringBell(second.state, 2);
-  assert.equal(after.result, RING_RESULT.FINISHED);
-  assert.equal(after.state, second.state);
-});
-
-test('recordRopeBump increments bumps and leaves the sequence alone', () => {
-  const state = createBellState();
-  const bumped = recordRopeBump(state, 2);
-  assert.equal(bumped.bumps, 1);
-  assert.equal(bumped.clonks, 0);
-  assert.equal(bumped.step, 0);
-  assert.equal(getNextBell(bumped), DEFAULT_ORDER[0]);
-});
-
-test('pure functions return new states and do not mutate originals', () => {
-  const state = createBellState();
-  const original = { ...state, order: [...state.order] };
-  const wrongBell = (DEFAULT_ORDER[0] + 1) % BELL_COUNT;
-  ringBell(state, wrongBell);
-  recordRopeBump(state, 2);
-  assert.deepEqual(state, original);
+test('restartSunrise resets progress and counts restart', () => {
+  let state = createBellState([0, 2, 1]);
+  state = ringBell(state, 0).state;
+  state = recordRopeBump(state);
+  const restarted = restartSunrise(state);
+  assert.equal(restarted.current, 0);
+  assert.deepEqual(restarted.rung, []);
+  assert.equal(restarted.done, false);
+  assert.equal(restarted.sunriseRestarts, 1);
+  assert.equal(restarted.wrongClonks, 0);
+  assert.equal(restarted.ropeBumps, 1);
 });

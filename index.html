@@ -26,6 +26,7 @@
   <canvas id='tower'></canvas>
   <script type='module'>
     import { createGerald, updateGerald, nudgeGerald } from './src/wobble.js';
+    import { createBellState, getNextBell, ringBell, recordRopeBump } from './src/bells.js';
 
     const canvas = document.getElementById('tower');
     const ctx = canvas.getContext('2d');
@@ -34,6 +35,9 @@
     let height = window.innerHeight;
     let dpr = Math.max(1, window.devicePixelRatio || 1);
     let gerald;
+    let bellState = createBellState();
+    let ropeXs = [];
+    let pulseTime = 0;
 
     function resize() {
       width = window.innerWidth;
@@ -53,6 +57,7 @@
         if (gerald.x < gerald.left) gerald.x = gerald.left;
         if (gerald.x > gerald.right) gerald.x = gerald.right;
       }
+      ropeXs = [width * 0.28, width * 0.5, width * 0.72];
     }
 
     window.addEventListener('resize', resize);
@@ -68,11 +73,47 @@
       };
     }
 
+    function getNearbyRopeIndex() {
+      const threshold = 34;
+      for (let i = 0; i < ropeXs.length; i++) {
+        if (Math.abs(gerald.x - ropeXs[i]) <= threshold) {
+          return i;
+        }
+      }
+      return -1;
+    }
+
+    function attemptRing(ropeIndex) {
+      const result = ringBell(bellState, ropeIndex);
+      bellState = result.state;
+      const ropeX = ropeXs[ropeIndex];
+      const directionAway = gerald.x < ropeX ? -1 : 1;
+      gerald.x += directionAway * 6;
+      gerald.vx += directionAway * 80;
+    }
+
+    function handleNudge(direction) {
+      if (bellState.finished) {
+        nudgeGerald(gerald, direction, 1);
+        return;
+      }
+      const ropeIndex = getNearbyRopeIndex();
+      if (ropeIndex !== -1) {
+        const ropeX = ropeXs[ropeIndex];
+        const toward = (ropeX - gerald.x) >= 0 ? 1 : -1;
+        if (direction === toward) {
+          attemptRing(ropeIndex);
+          return;
+        }
+      }
+      nudgeGerald(gerald, direction, 1);
+    }
+
     function nudgeFromPointer(e) {
       e.preventDefault();
       const pos = pointerPos(e);
       const direction = Math.sign(pos.x - gerald.x) || 1;
-      nudgeGerald(gerald, direction, 1);
+      handleNudge(direction);
     }
 
     canvas.addEventListener('pointerdown', nudgeFromPointer);
@@ -82,21 +123,43 @@
         e.preventDefault();
       }
       if (e.key === 'ArrowLeft') {
-        nudgeGerald(gerald, -1, 1);
+        handleNudge(-1);
       } else if (e.key === 'ArrowRight') {
-        nudgeGerald(gerald, 1, 1);
+        handleNudge(1);
       }
     });
 
     function drawTower() {
-      const sky = ctx.createLinearGradient(0, 0, 0, height);
-      sky.addColorStop(0, '#11172e');
-      sky.addColorStop(0.55, '#1d1830');
-      sky.addColorStop(1, '#231a2b');
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, width, height);
-
       const floorY = height - 60;
+
+      if (bellState.finished) {
+        const sky = ctx.createLinearGradient(0, 0, 0, height);
+        sky.addColorStop(0, '#f9b06a');
+        sky.addColorStop(0.4, '#e9784c');
+        sky.addColorStop(0.7, '#c94b5b');
+        sky.addColorStop(1, '#6d2b50');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, width, height);
+
+        const sunX = width * 0.62;
+        const sunY = height * 0.55;
+        const glow = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 120);
+        glow.addColorStop(0, 'rgba(255, 220, 150, 0.95)');
+        glow.addColorStop(1, 'rgba(255, 160, 80, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(sunX - 120, sunY - 120, 240, 240);
+        ctx.fillStyle = '#ffe8b0';
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, 45, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        const sky = ctx.createLinearGradient(0, 0, 0, height);
+        sky.addColorStop(0, '#11172e');
+        sky.addColorStop(0.55, '#1d1830');
+        sky.addColorStop(1, '#231a2b');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, width, height);
+      }
 
       ctx.fillStyle = '#30283a';
       ctx.fillRect(0, floorY, width, height - floorY);
@@ -134,13 +197,57 @@
       ctx.fill();
     }
 
-    function drawRopes() {
+    function drawHatchedGlow(x, y) {
+      const glow = ctx.createRadialGradient(x, y, 10, x, y, 50);
+      glow.addColorStop(0, 'rgba(255, 210, 120, 0.7)');
+      glow.addColorStop(1, 'rgba(255, 180, 80, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(x, y, 50, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(255, 200, 100, 0.3)';
+      ctx.beginPath();
+      ctx.ellipse(x, y, 30, 22, 0, Math.PI, 0);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(255, 230, 150, 0.7)';
+      ctx.lineWidth = 2;
+      for (let i = -2; i <= 2; i++) {
+        const xOffset = i * 12;
+        ctx.beginPath();
+        ctx.moveTo(x + xOffset - 20, y - 14);
+        ctx.lineTo(x + xOffset + 20, y + 12);
+        ctx.stroke();
+      }
+    }
+
+    function drawPulsingHint(x, y, pulseTime) {
+      const alpha = 0.5 + 0.4 * Math.sin(pulseTime * 4);
+      const radius = 38 + 6 * Math.sin(pulseTime * 3);
+      ctx.strokeStyle = `rgba(255, 230, 160, ${alpha})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      const gradient = ctx.createRadialGradient(x, y, 5, x, y, radius);
+      gradient.addColorStop(0, `rgba(255, 240, 180, ${alpha * 0.5})`);
+      gradient.addColorStop(1, 'rgba(255, 200, 100, 0)');
+      ctx.fillStyle = gradient;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawRopes(pulseTime, bellState) {
       const floorY = height - 60;
-      const ropeXs = [width * 0.28, width * 0.5, width * 0.72];
       const bellTopY = floorY - 230;
+      const rung = bellState.order.slice(0, bellState.step);
+      const expectedBell = getNextBell(bellState);
       ctx.lineWidth = 4;
       ctx.strokeStyle = '#5b4e3a';
-      ropeXs.forEach((x) => {
+      ropeXs.forEach((x, i) => {
         ctx.beginPath();
         ctx.moveTo(x, bellTopY + 18);
         ctx.lineTo(x, floorY - 10);
@@ -158,6 +265,14 @@
         ctx.beginPath();
         ctx.arc(x, bellTopY + 10, 5, 0, Math.PI * 2);
         ctx.fill();
+
+        if (rung.includes(i)) {
+          drawHatchedGlow(x, bellTopY);
+        }
+
+        if (!bellState.finished && expectedBell === i) {
+          drawPulsingHint(x, bellTopY, pulseTime);
+        }
       });
     }
 
@@ -226,7 +341,7 @@
 
     function draw() {
       drawTower();
-      drawRopes();
+      drawRopes(pulseTime, bellState);
       drawGerald();
     }
 
@@ -234,7 +349,16 @@
     function frame(now) {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
+
+      const prevX = gerald.x;
       updateGerald(gerald, dt);
+      ropeXs.forEach((ropeX, i) => {
+        if ((prevX < ropeX && gerald.x >= ropeX) || (prevX > ropeX && gerald.x <= ropeX)) {
+          bellState = recordRopeBump(bellState, i);
+        }
+      });
+
+      pulseTime += dt;
       draw();
       requestAnimationFrame(frame);
     }
