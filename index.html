@@ -1,0 +1,473 @@
+<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' data:; style-src 'unsafe-inline'; img-src data:; media-src data:; font-src data:; base-uri 'none'; form-action 'none'">
+<html lang='en'>
+<head><script type="importmap">{"imports":{"project:src/audio.js":"data:text/javascript;base64,bGV0IGF1ZGlvQ29udGV4dCA9IG51bGw7CgpmdW5jdGlvbiBnZXRBdWRpb0NvbnRleHQoKSB7CiAgaWYgKCFhdWRpb0NvbnRleHQpIHsKICAgIGF1ZGlvQ29udGV4dCA9IG5ldyAod2luZG93LkF1ZGlvQ29udGV4dCB8fCB3aW5kb3cud2Via2l0QXVkaW9Db250ZXh0KSgpOwogIH0KICByZXR1cm4gYXVkaW9Db250ZXh0Owp9CgpleHBvcnQgZnVuY3Rpb24gdW5sb2NrQXVkaW8oKSB7CiAgY29uc3QgY3R4ID0gZ2V0QXVkaW9Db250ZXh0KCk7CiAgaWYgKGN0eC5zdGF0ZSA9PT0gJ3N1c3BlbmRlZCcpIHsKICAgIGN0eC5yZXN1bWUoKTsKICB9Cn0KCmZ1bmN0aW9uIHRvbmUoZnJlcXVlbmN5LCBkdXJhdGlvbiwgdHlwZSA9ICdzaW5lJywgdm9sdW1lID0gMC4yLCBkZWxheSA9IDApIHsKICBjb25zdCBjdHggPSBnZXRBdWRpb0NvbnRleHQoKTsKICBjb25zdCBzdGFydFRpbWUgPSBjdHguY3VycmVudFRpbWUgKyBkZWxheTsKICBjb25zdCBvc2NpbGxhdG9yID0gY3R4LmNyZWF0ZU9zY2lsbGF0b3IoKTsKICBjb25zdCBnYWluID0gY3R4LmNyZWF0ZUdhaW4oKTsKICBvc2NpbGxhdG9yLnR5cGUgPSB0eXBlOwogIG9zY2lsbGF0b3IuZnJlcXVlbmN5LnZhbHVlID0gZnJlcXVlbmN5OwogIGdhaW4uZ2Fpbi5zZXRWYWx1ZUF0VGltZSgwLCBzdGFydFRpbWUpOwogIGdhaW4uZ2Fpbi5saW5lYXJSYW1wVG9WYWx1ZUF0VGltZSh2b2x1bWUsIHN0YXJ0VGltZSArIDAuMDIpOwogIGdhaW4uZ2Fpbi5leHBvbmVudGlhbFJhbXBUb1ZhbHVlQXRUaW1lKDAuMDAxLCBzdGFydFRpbWUgKyBkdXJhdGlvbik7CiAgb3NjaWxsYXRvci5jb25uZWN0KGdhaW4pOwogIGdhaW4uY29ubmVjdChjdHguZGVzdGluYXRpb24pOwogIG9zY2lsbGF0b3Iuc3RhcnQoc3RhcnRUaW1lKTsKICBvc2NpbGxhdG9yLnN0b3Aoc3RhcnRUaW1lICsgZHVyYXRpb24gKyAwLjA1KTsKfQoKZXhwb3J0IGZ1bmN0aW9uIHBsYXlDb3JyZWN0UmluZygpIHsKICB0b25lKDg4MCwgMC4xOCwgJ3NpbmUnLCAwLjIpOwogIHRvbmUoMTMyMCwgMC4xMiwgJ3NpbmUnLCAwLjE1LCAwLjA4KTsKfQoKZXhwb3J0IGZ1bmN0aW9uIHBsYXlXb2JibGVCb25rKCkgewogIHRvbmUoMjIwLCAwLjIyLCAndHJpYW5nbGUnLCAwLjMpOwogIHRvbmUoMTYwLCAwLjIsICdzaW5lJywgMC4yNSwgMC4wNSk7Cn0KCmV4cG9ydCBmdW5jdGlvbiBwbGF5U3VucmlzZUNoaW1lKCkgewogIGNvbnN0IG5vdGVzID0gWzUyMy4yNSwgNjU5LjI1LCA3ODMuOTldOwogIG5vdGVzLmZvckVhY2goKGZyZXEsIGkpID0+IHRvbmUoZnJlcSwgMC41LCAnc2luZScsIDAuMjUsIGkgKiAwLjI1KSk7Cn0K","project:src/bells.js":"data:text/javascript;base64,ZXhwb3J0IGNvbnN0IFJJTkdfUkVTVUxUID0gewogIENPUlJFQ1Q6ICdjb3JyZWN0JywKICBDTE9OSzogJ2Nsb25rJywKfTsKCmV4cG9ydCBmdW5jdGlvbiBjcmVhdGVCZWxsU3RhdGUoc2VxdWVuY2UgPSBbMCwgMiwgMSwgMCwgMl0pIHsKICByZXR1cm4gewogICAgc2VxdWVuY2UsCiAgICBjdXJyZW50OiAwLAogICAgcnVuZzogW10sCiAgICB3cm9uZ0Nsb25rczogMCwKICAgIHJvcGVCdW1wczogMCwKICAgIHN1bnJpc2VSZXN0YXJ0czogMCwKICAgIGRvbmU6IGZhbHNlLAogIH07Cn0KCmV4cG9ydCBmdW5jdGlvbiBuZXh0QmVsbChzdGF0ZSkgewogIGlmIChzdGF0ZS5kb25lKSByZXR1cm4gbnVsbDsKICByZXR1cm4gc3RhdGUuc2VxdWVuY2Vbc3RhdGUuY3VycmVudF07Cn0KCmV4cG9ydCBmdW5jdGlvbiByaW5nQmVsbChzdGF0ZSwgYmVsbElkKSB7CiAgaWYgKHN0YXRlLmRvbmUpIHsKICAgIHJldHVybiB7IHN0YXRlLCByZXN1bHQ6IG51bGwsIGZpbmlzaGVkOiBmYWxzZSB9OwogIH0KICBjb25zdCBleHBlY3RlZCA9IHN0YXRlLnNlcXVlbmNlW3N0YXRlLmN1cnJlbnRdOwogIGlmIChiZWxsSWQgPT09IGV4cGVjdGVkKSB7CiAgICBjb25zdCBydW5nID0gWy4uLnN0YXRlLnJ1bmcsIGJlbGxJZF07CiAgICBjb25zdCBjdXJyZW50ID0gc3RhdGUuY3VycmVudCArIDE7CiAgICBjb25zdCBkb25lID0gY3VycmVudCA+PSBzdGF0ZS5zZXF1ZW5jZS5sZW5ndGg7CiAgICByZXR1cm4gewogICAgICBzdGF0ZTogeyAuLi5zdGF0ZSwgcnVuZywgY3VycmVudCwgZG9uZSB9LAogICAgICByZXN1bHQ6IFJJTkdfUkVTVUxULkNPUlJFQ1QsCiAgICAgIGZpbmlzaGVkOiBkb25lLAogICAgfTsKICB9CiAgcmV0dXJuIHsKICAgIHN0YXRlOiB7IC4uLnN0YXRlLCB3cm9uZ0Nsb25rczogc3RhdGUud3JvbmdDbG9ua3MgKyAxIH0sCiAgICByZXN1bHQ6IFJJTkdfUkVTVUxULkNMT05LLAogICAgZmluaXNoZWQ6IGZhbHNlLAogIH07Cn0KCmV4cG9ydCBmdW5jdGlvbiByZWNvcmRSb3BlQnVtcChzdGF0ZSkgewogIHJldHVybiB7IC4uLnN0YXRlLCByb3BlQnVtcHM6IHN0YXRlLnJvcGVCdW1wcyArIDEgfTsKfQoKZXhwb3J0IGZ1bmN0aW9uIHJlc3RhcnRTdW5yaXNlKHN0YXRlKSB7CiAgcmV0dXJuIHsKICAgIC4uLnN0YXRlLAogICAgY3VycmVudDogMCwKICAgIHJ1bmc6IFtdLAogICAgZG9uZTogZmFsc2UsCiAgICBzdW5yaXNlUmVzdGFydHM6IHN0YXRlLnN1bnJpc2VSZXN0YXJ0cyArIDEsCiAgfTsKfQo=","project:src/jar.js":"data:text/javascript;base64,bGV0IGluTWVtb3J5ID0gW107Cgpjb25zdCBTVE9SRV9QUkVGSVggPSAnX19nZXJhbGRfam9pbnRfamFyX3YxX18nOwoKZnVuY3Rpb24gZ2V0V2luZG93U3RvcmUoKSB7CiAgaWYgKHR5cGVvZiB3aW5kb3cgIT09ICd1bmRlZmluZWQnKSByZXR1cm4gd2luZG93OwogIGlmICh0eXBlb2YgZ2xvYmFsVGhpcyAhPT0gJ3VuZGVmaW5lZCcgJiYgZ2xvYmFsVGhpcy53aW5kb3cpIHJldHVybiBnbG9iYWxUaGlzLndpbmRvdzsKICByZXR1cm4gbnVsbDsKfQoKZnVuY3Rpb24gcGFyc2VTdG9yZU5hbWUobmFtZSkgewogIGlmICh0eXBlb2YgbmFtZSAhPT0gJ3N0cmluZycpIHJldHVybiBbXTsKICBpZiAobmFtZS5zdGFydHNXaXRoKFNUT1JFX1BSRUZJWCkpIHsKICAgIGNvbnN0IGpzb24gPSBuYW1lLnNsaWNlKFNUT1JFX1BSRUZJWC5sZW5ndGgpOwogICAgaWYgKGpzb24udHJpbSgpID09PSAnJykgcmV0dXJuIFtdOwogICAgdHJ5IHsKICAgICAgY29uc3QgcGFyc2VkID0gSlNPTi5wYXJzZShqc29uKTsKICAgICAgaWYgKEFycmF5LmlzQXJyYXkocGFyc2VkKSkgcmV0dXJuIHBhcnNlZDsKICAgICAgcmV0dXJuIFtTdHJpbmcocGFyc2VkKV07CiAgICB9IGNhdGNoIHsKICAgICAgcmV0dXJuIFtdOwogICAgfQogIH0KICBpZiAobmFtZS50cmltKCkgPT09ICcnKSByZXR1cm4gW107CiAgcmV0dXJuIFtuYW1lXTsKfQoKZnVuY3Rpb24gc2VyaWFsaXplU3RvcmUoZW50cmllcykgewogIHJldHVybiBTVE9SRV9QUkVGSVggKyBKU09OLnN0cmluZ2lmeShlbnRyaWVzKTsKfQoKZnVuY3Rpb24gbG9hZEVudHJpZXMoKSB7CiAgY29uc3Qgc3RvcmUgPSBnZXRXaW5kb3dTdG9yZSgpOwogIGlmIChzdG9yZSAmJiBzdG9yZS5uYW1lICE9PSB1bmRlZmluZWQgJiYgc3RvcmUubmFtZSAhPT0gbnVsbCkgewogICAgaWYgKEFycmF5LmlzQXJyYXkoc3RvcmUubmFtZSkpIHJldHVybiBbLi4uc3RvcmUubmFtZV07CiAgICBpZiAodHlwZW9mIHN0b3JlLm5hbWUgPT09ICdzdHJpbmcnKSByZXR1cm4gcGFyc2VTdG9yZU5hbWUoc3RvcmUubmFtZSk7CiAgfQogIHJldHVybiBpbk1lbW9yeTsKfQoKZnVuY3Rpb24gcGVyc2lzdEVudHJpZXMoZW50cmllcykgewogIGNvbnN0IHN0b3JlID0gZ2V0V2luZG93U3RvcmUoKTsKICBpZiAoc3RvcmUpIHsKICAgIHN0b3JlLm5hbWUgPSBzZXJpYWxpemVTdG9yZShlbnRyaWVzKTsKICB9IGVsc2UgewogICAgaW5NZW1vcnkgPSBlbnRyaWVzOwogIH0KfQoKZXhwb3J0IGZ1bmN0aW9uIGdldEphckVudHJpZXMoKSB7CiAgcmV0dXJuIGxvYWRFbnRyaWVzKCk7Cn0KCmV4cG9ydCBmdW5jdGlvbiBhZGRKYXJFbnRyeShtZXNzYWdlKSB7CiAgY29uc3QgZW50cmllcyA9IGxvYWRFbnRyaWVzKCk7CiAgZW50cmllcy51bnNoaWZ0KG1lc3NhZ2UpOwogIHBlcnNpc3RFbnRyaWVzKGVudHJpZXMpOwogIHJldHVybiBlbnRyaWVzOwp9Cgpjb25zdCBiZWxsTmFtZXMgPSBbJ2xlZnQgYmVsbCcsICdtaWRkbGUgYmVsbCcsICdyaWdodCBiZWxsJ107CmNvbnN0IHJvcGVOYW1lcyA9IFsnbGVmdCByb3BlJywgJ21pZGRsZSByb3BlJywgJ3JpZ2h0IHJvcGUnXTsKCmV4cG9ydCBmdW5jdGlvbiBsb2dXcm9uZ0JlbGxDbG9uayhiZWxsSW5kZXgpIHsKICBjb25zdCBuYW1lID0gYmVsbE5hbWVzW2JlbGxJbmRleF0gfHwgYGJlbGwgJHtiZWxsSW5kZXggKyAxfWA7CiAgYWRkSmFyRW50cnkoYCR7bmFtZX0gc2xlZXB5IGNsb25rIOKAlCBHZXJhbGQgd29iYmxlcy5gKTsKfQoKZXhwb3J0IGZ1bmN0aW9uIGxvZ1JvcGVCdW1wKGJlbGxJbmRleCkgewogIGNvbnN0IG5hbWUgPSByb3BlTmFtZXNbYmVsbEluZGV4XSB8fCBgcm9wZSAke2JlbGxJbmRleCArIDF9YDsKICBhZGRKYXJFbnRyeShgJHtuYW1lfSBzd2F5IGdlbnRseSDigJQgd29iYmxlIHdvYmJsZS5gKTsKfQoKZXhwb3J0IGZ1bmN0aW9uIGxvZ1N1bnJpc2VSZXN0YXJ0KCkgewogIGFkZEphckVudHJ5KCdTdW5yaXNlIHJlc3RhcnQg4oCUIGZyZXNoIGJyZWF0aCBmb3IgdGhlIGJlbGxzLicpOwp9Cg==","project:src/wobble.js":"data:text/javascript;base64,ZXhwb3J0IGZ1bmN0aW9uIGNyZWF0ZUdlcmFsZCh3aWR0aCwgaGVpZ2h0KSB7CiAgY29uc3QgcmFkaXVzID0gMjY7CiAgY29uc3QgbWFyZ2luID0gMjg7CiAgcmV0dXJuIHsKICAgIHg6IHdpZHRoIC8gMiwKICAgIHZ4OiAwLAogICAgd29iYmxlOiAwLAogICAgd29iYmxlVmVsOiAwLAogICAgcmFkaXVzLAogICAgZmxvb3JZOiBoZWlnaHQgLSA2MCwKICAgIGxlZnQ6IG1hcmdpbiwKICAgIHJpZ2h0OiB3aWR0aCAtIG1hcmdpbiwKICB9Owp9CgpleHBvcnQgZnVuY3Rpb24gbnVkZ2VHZXJhbGQoc3RhdGUsIGRpcmVjdGlvbiwgc3RyZW5ndGggPSAxKSB7CiAgY29uc3QgZm9yY2UgPSAxOTAgKiBzdHJlbmd0aDsKICBzdGF0ZS52eCArPSBkaXJlY3Rpb24gKiBmb3JjZTsKICBzdGF0ZS53b2JibGVWZWwgKz0gZGlyZWN0aW9uICogMi4xICogc3RyZW5ndGg7Cn0KCmV4cG9ydCBmdW5jdGlvbiB1cGRhdGVHZXJhbGQoc3RhdGUsIGR0KSB7CiAgY29uc3Qgc3RlcCA9IE1hdGgubWluKGR0LCAxIC8gMzApOwogIHN0YXRlLnggKz0gc3RhdGUudnggKiBzdGVwOwoKICBpZiAoc3RhdGUueCA8IHN0YXRlLmxlZnQpIHsKICAgIHN0YXRlLnggPSBzdGF0ZS5sZWZ0OwogICAgc3RhdGUudnggKj0gLTAuMjU7CiAgfSBlbHNlIGlmIChzdGF0ZS54ID4gc3RhdGUucmlnaHQpIHsKICAgIHN0YXRlLnggPSBzdGF0ZS5yaWdodDsKICAgIHN0YXRlLnZ4ICo9IC0wLjI1OwogIH0KCiAgc3RhdGUudnggKj0gTWF0aC5leHAoLTMuNCAqIHN0ZXApOwoKICBjb25zdCB3b2JibGVTdGlmZm5lc3MgPSA0MjsKICBjb25zdCB3b2JibGVEYW1waW5nID0gNi41OwogIHN0YXRlLndvYmJsZVZlbCArPSAoLXdvYmJsZVN0aWZmbmVzcyAqIHN0YXRlLndvYmJsZSAtIHdvYmJsZURhbXBpbmcgKiBzdGF0ZS53b2JibGVWZWwpICogc3RlcDsKICBzdGF0ZS53b2JibGUgKz0gc3RhdGUud29iYmxlVmVsICogc3RlcDsKCiAgY29uc3QgbWF4V29iYmxlID0gMC43NTsKICBpZiAoc3RhdGUud29iYmxlID4gbWF4V29iYmxlKSB7CiAgICBzdGF0ZS53b2JibGUgPSBtYXhXb2JibGU7CiAgICBzdGF0ZS53b2JibGVWZWwgKj0gLTAuNDsKICB9IGVsc2UgaWYgKHN0YXRlLndvYmJsZSA8IC1tYXhXb2JibGUpIHsKICAgIHN0YXRlLndvYmJsZSA9IC1tYXhXb2JibGU7CiAgICBzdGF0ZS53b2JibGVWZWwgKj0gLTAuNDsKICB9CgogIHJldHVybiBzdGF0ZTsKfQo="}}</script>
+  <meta charset='utf-8'>
+  <meta name='viewport' content='width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no'>
+  <title>Gerald's Dawn Bell Ringer</title>
+  <style>
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0b0e1a;
+      overscroll-behavior: none;
+    }
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      touch-action: none;
+      cursor: crosshair;
+    }
+    .jar-panel {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      width: min(320px, calc(100vw - 32px));
+      max-height: 38vh;
+      background: rgba(26, 20, 35, 0.92);
+      border: 2px solid #6d5b45;
+      border-radius: 12px;
+      color: #e8dcbf;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 13px;
+      overflow: hidden;
+      padding: 10px 12px;
+      pointer-events: none;
+      z-index: 5;
+    }
+    .jar-panel h2 {
+      margin: 0 0 8px;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      color: #d4b778;
+    }
+    .jar-panel ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      max-height: calc(100% - 28px);
+      overflow-y: auto;
+      pointer-events: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #6d5b45 transparent;
+    }
+    .jar-panel li {
+      margin-bottom: 6px;
+      padding-left: 14px;
+      position: relative;
+      line-height: 1.3;
+    }
+    .jar-panel li::before {
+      content: '✦';
+      position: absolute;
+      left: 0;
+      color: #9c7e52;
+      font-size: 10px;
+      top: 2px;
+    }
+  </style>
+</head>
+<body>
+  <canvas id='tower'></canvas>
+  <div id='jar-panel' class='jar-panel' aria-live='polite'>
+    <h2>Joint Jar</h2>
+    <ul id='jar-entries'></ul>
+  </div>
+  <script type="module">
+    import { createGerald, updateGerald, nudgeGerald } from 'project:src/wobble.js';
+    import { getJarEntries, logWrongBellClonk, logRopeBump, logSunriseRestart } from 'project:src/jar.js';
+    import { createBellState, ringBell, nextBell, RING_RESULT } from 'project:src/bells.js';
+    import { playCorrectRing, playWobbleBonk, playSunriseChime, unlockAudio } from 'project:src/audio.js';
+
+    const canvas = document.getElementById('tower');
+    const ctx = canvas.getContext('2d');
+    const jarList = document.getElementById('jar-entries');
+
+    function renderJarEntries() {
+      jarList.innerHTML = '';
+      for (const message of getJarEntries()) {
+        const li = document.createElement('li');
+        li.textContent = message;
+        jarList.appendChild(li);
+      }
+    }
+
+    renderJarEntries();
+
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    let dpr = Math.max(1, window.devicePixelRatio || 1);
+    let gerald;
+    let ropeXs = [0, 0, 0];
+    let nearRope = [false, false, false];
+    let bellState;
+    let pulseTime = 0;
+    let sunrisePlayed = false;
+    let lastRopeIndex = -1;
+
+    function resize() {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      dpr = Math.max(1, window.devicePixelRatio || 1);
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      canvas.style.width = width + 'px';
+      canvas.style.height = height + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const vScale = Math.min(1, height / 600);
+      const floorY = height - 60 * vScale;
+      if (!gerald) {
+        gerald = createGerald(width, height);
+        gerald.floorY = floorY;
+      } else {
+        gerald.left = 28;
+        gerald.right = width - 28;
+        gerald.floorY = floorY;
+        if (gerald.x < gerald.left) gerald.x = gerald.left;
+        if (gerald.x > gerald.right) gerald.x = gerald.right;
+      }
+      ropeXs = [width * 0.28, width * 0.5, width * 0.72];
+      nearRope = [false, false, false];
+      if (!bellState) bellState = createBellState();
+      lastRopeIndex = nearestRopeIndex();
+    }
+
+    window.addEventListener('resize', resize);
+    resize();
+
+    function pointerPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: clientX - rect.left,
+        y: clientY - rect.top,
+      };
+    }
+
+    function nearestRopeIndex() {
+      let best = -1;
+      let bestDistance = Infinity;
+      for (let i = 0; i < ropeXs.length; i++) {
+        const distance = Math.abs(gerald.x - ropeXs[i]);
+        if (distance < 48 && distance < bestDistance) {
+          best = i;
+          bestDistance = distance;
+        }
+      }
+      return best;
+    }
+
+    function tryRingClosestRope() {
+      if (bellState.done) return;
+      const ropeIndex = nearestRopeIndex();
+      if (ropeIndex === -1) {
+        lastRopeIndex = -1;
+        return;
+      }
+      if (ropeIndex === lastRopeIndex) return;
+      lastRopeIndex = ropeIndex;
+
+      const { state: next, result, finished } = ringBell(bellState, ropeIndex);
+      bellState = next;
+
+      if (result === RING_RESULT.CLONK) {
+        playWobbleBonk();
+        logWrongBellClonk(ropeIndex);
+        renderJarEntries();
+      } else if (result === RING_RESULT.CORRECT) {
+        playCorrectRing();
+        if (finished && !sunrisePlayed) {
+          sunrisePlayed = true;
+          setTimeout(playSunriseChime, 350);
+          logSunriseRestart();
+          renderJarEntries();
+          setTimeout(() => {
+            bellState = createBellState();
+            sunrisePlayed = false;
+          }, 3000);
+        }
+      }
+    }
+
+    function nudgeFromPointer(e) {
+      e.preventDefault();
+      unlockAudio();
+      const pos = pointerPos(e);
+      const direction = Math.sign(pos.x - gerald.x) || 1;
+      nudgeGerald(gerald, direction, 1);
+    }
+
+    canvas.addEventListener('pointerdown', nudgeFromPointer, { passive: false });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter') {
+        e.preventDefault();
+      }
+      unlockAudio();
+      if (e.key === 'ArrowLeft') {
+        nudgeGerald(gerald, -1, 1);
+      } else if (e.key === 'ArrowRight') {
+        nudgeGerald(gerald, 1, 1);
+      }
+    });
+
+    function drawTower() {
+      const vScale = Math.min(1, height / 600);
+      const floorY = height - 60 * vScale;
+
+      if (bellState.done) {
+        const sky = ctx.createLinearGradient(0, 0, 0, height);
+        sky.addColorStop(0, '#f9b06a');
+        sky.addColorStop(0.4, '#e9784c');
+        sky.addColorStop(0.7, '#c94b5b');
+        sky.addColorStop(1, '#6d2b50');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, width, height);
+
+        const sunX = width * 0.62;
+        const sunY = height * 0.55;
+        const glow = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 120);
+        glow.addColorStop(0, 'rgba(255, 220, 150, 0.95)');
+        glow.addColorStop(1, 'rgba(255, 160, 80, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(sunX - 120, sunY - 120, 240, 240);
+        ctx.fillStyle = '#ffe8b0';
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, 45 * vScale, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        const sky = ctx.createLinearGradient(0, 0, 0, height);
+        sky.addColorStop(0, '#11172e');
+        sky.addColorStop(0.55, '#1d1830');
+        sky.addColorStop(1, '#231a2b');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, width, height);
+      }
+
+      ctx.fillStyle = '#30283a';
+      ctx.fillRect(0, floorY, width, height - floorY);
+      ctx.strokeStyle = '#4b405a';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, floorY);
+      ctx.lineTo(width, floorY);
+      ctx.stroke();
+
+      const pillarTop = 40 * vScale;
+      ctx.fillStyle = '#252137';
+      ctx.fillRect(20, pillarTop, 18, floorY - pillarTop);
+      ctx.fillRect(width - 38, pillarTop, 18, floorY - pillarTop);
+
+      ctx.fillStyle = '#0c1020';
+      ctx.strokeStyle = '#3d3350';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      const archX = width / 2;
+      const archY = floorY - 190 * vScale;
+      const archRadius = 70 * vScale;
+      ctx.moveTo(archX - archRadius, floorY);
+      ctx.lineTo(archX - archRadius, archY);
+      ctx.arc(archX, archY, archRadius, Math.PI, 0);
+      ctx.lineTo(archX + archRadius, floorY);
+      ctx.stroke();
+      ctx.fill();
+
+      const moonX = width * 0.78;
+      const moonY = 70 * vScale;
+      const moonOuter = 38 * vScale;
+      const moonInner = 22 * vScale;
+      ctx.fillStyle = 'rgba(230, 220, 190, 0.18)';
+      ctx.beginPath();
+      ctx.arc(moonX, moonY, moonOuter, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#e8dfc0';
+      ctx.beginPath();
+      ctx.arc(moonX, moonY, moonInner, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawHatchedGlow(x, y, vScale) {
+      const radius = 50 * vScale;
+      const glow = ctx.createRadialGradient(x, y, 10 * vScale, x, y, radius);
+      glow.addColorStop(0, 'rgba(255, 210, 120, 0.7)');
+      glow.addColorStop(1, 'rgba(255, 180, 80, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      const rx = 30 * vScale;
+      const ry = 22 * vScale;
+      ctx.fillStyle = 'rgba(255, 200, 100, 0.3)';
+      ctx.beginPath();
+      ctx.ellipse(x, y, rx, ry, 0, Math.PI, 0);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(255, 230, 150, 0.7)';
+      ctx.lineWidth = 2;
+      for (let i = -2; i <= 2; i++) {
+        const xOffset = i * 12 * vScale;
+        ctx.beginPath();
+        ctx.moveTo(x + xOffset - 20 * vScale, y - 14 * vScale);
+        ctx.lineTo(x + xOffset + 20 * vScale, y + 12 * vScale);
+        ctx.stroke();
+      }
+    }
+
+    function drawPulsingHint(x, y, vScale, pulseTime) {
+      const alpha = 0.5 + 0.4 * Math.sin(pulseTime * 4);
+      const radius = (38 + 6 * Math.sin(pulseTime * 3)) * vScale;
+      ctx.strokeStyle = `rgba(255, 230, 160, ${alpha})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      const gradient = ctx.createRadialGradient(x, y, 5 * vScale, x, y, radius);
+      gradient.addColorStop(0, `rgba(255, 240, 180, ${alpha * 0.5})`);
+      gradient.addColorStop(1, 'rgba(255, 200, 100, 0)');
+      ctx.fillStyle = gradient;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawRopes() {
+      const vScale = Math.min(1, height / 600);
+      const floorY = height - 60 * vScale;
+      const bellTopY = floorY - 230 * vScale;
+      const rung = bellState.rung;
+      const expectedBell = nextBell(bellState);
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#5b4e3a';
+      ropeXs.forEach((x, i) => {
+        ctx.beginPath();
+        ctx.moveTo(x, bellTopY + 18 * vScale);
+        ctx.lineTo(x, floorY - 10 * vScale);
+        ctx.stroke();
+
+        ctx.fillStyle = '#8d7447';
+        ctx.beginPath();
+        ctx.ellipse(x, bellTopY, 30 * vScale, 22 * vScale, 0, Math.PI, 0);
+        ctx.fill();
+        ctx.fillStyle = '#6d5733';
+        ctx.beginPath();
+        ctx.ellipse(x, bellTopY - 14 * vScale, 18 * vScale, 12 * vScale, 0, Math.PI, 0);
+        ctx.fill();
+        ctx.fillStyle = '#c8a85e';
+        ctx.beginPath();
+        ctx.arc(x, bellTopY + 10 * vScale, 5 * vScale, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (rung.includes(i)) {
+          drawHatchedGlow(x, bellTopY, vScale);
+        }
+
+        if (!bellState.done && expectedBell === i) {
+          drawPulsingHint(x, bellTopY, vScale, pulseTime);
+        }
+      });
+    }
+
+    function drawGerald() {
+      const y = gerald.floorY - gerald.radius;
+      const wobble = gerald.wobble;
+      ctx.save();
+      ctx.translate(gerald.x, y);
+      ctx.rotate(wobble * 0.35);
+
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.beginPath();
+      ctx.ellipse(0, gerald.radius - 2, gerald.radius * 1.1, gerald.radius * 0.3, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#5f8fa8';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, gerald.radius, gerald.radius * 0.82, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#d8d3c5';
+      ctx.beginPath();
+      ctx.ellipse(3, 8, gerald.radius * 0.6, gerald.radius * 0.45, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#5f8fa8';
+      ctx.beginPath();
+      ctx.moveTo(-gerald.radius * 0.9, 2);
+      ctx.lineTo(-gerald.radius * 1.55, -gerald.radius * 0.55);
+      ctx.lineTo(-gerald.radius * 1.48, gerald.radius * 0.6);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(-gerald.radius * 0.3, -gerald.radius * 0.7);
+      ctx.quadraticCurveTo(gerald.radius * 0.1, -gerald.radius * 1.4, gerald.radius * 0.55, -gerald.radius * 0.65);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.ellipse(gerald.radius * 0.4, 10, 14, 7, -0.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#111318';
+      ctx.beginPath();
+      ctx.arc(gerald.radius * 0.4, -10, 4.5, 0, Math.PI * 2);
+      ctx.arc(gerald.radius * 0.4, 8, 3.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(gerald.radius * 0.45, -11, 1.6, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#5f8fa8';
+      ctx.beginPath();
+      ctx.ellipse(gerald.radius * 0.95, -4, 10, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#111318';
+      ctx.beginPath();
+      ctx.arc(gerald.radius * 1.05, -4, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function detectRopeBumps() {
+      for (let i = 0; i < ropeXs.length; i++) {
+        const threshold = 26;
+        const near = Math.abs(gerald.x - ropeXs[i]) < threshold;
+        const moving = Math.abs(gerald.vx) > 10;
+        if (near && !nearRope[i] && moving) {
+          logRopeBump(i);
+          renderJarEntries();
+        }
+        nearRope[i] = near;
+      }
+    }
+
+    function draw() {
+      drawTower();
+      drawRopes();
+      drawGerald();
+    }
+
+    let last = performance.now();
+    function frame(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      updateGerald(gerald, dt);
+      tryRingClosestRope();
+      detectRopeBumps();
+      pulseTime += dt;
+      draw();
+      requestAnimationFrame(frame);
+    }
+
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
